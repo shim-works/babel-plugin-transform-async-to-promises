@@ -1,0 +1,1 @@
+function(test,left,right){try{return Promise.resolve(test?left():right()).then(function({a}){return a;});}catch(e){return Promise.reject(e);}}

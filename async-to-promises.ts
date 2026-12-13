@@ -2463,8 +2463,14 @@ export default function ({
 				other = consequent === path ? alternate : consequent;
 			} else if (parent.isLogicalExpression()) {
 				const left = parent.get("left");
-				const right = parent.get("right");
-				other = left === path ? right : left;
+				// extractDeclarations only folds the operator into the awaited value when
+				// the await is on the right. On the left, the operator stays in the
+				// continuation, so the declaration must stay too: reusing it would drop
+				// the operator, as in `const s = (await g()) || {}`.
+				if (left === path) {
+					break;
+				}
+				other = left;
 			} else {
 				break;
 			}
@@ -2475,6 +2481,13 @@ export default function ({
 				break;
 			}
 		}
+	}
+
+	// A reused declaration's id can be a destructuring pattern, which can't stand where an
+	// expression goes, as in `const { a } = x ? await g() : await h()`. The reused
+	// declaration's init is thrown away, so a 0 placeholder holds its place.
+	function toExpressionPlaceholder(resultIdentifier: Identifier | Pattern | undefined): Expression {
+		return types.isIdentifier(resultIdentifier) ? resultIdentifier : types.numericLiteral(0);
 	}
 
 	// Extract prefixes of an await expression out into declarations so that they can be reused in the continuation
@@ -2501,9 +2514,7 @@ export default function ({
 				resultIdentifier = existingIdentifier || generateIdentifierForPath(argument);
 			}
 		}
-		originalAwaitPath.replaceWith(
-			types.isIdentifier(resultIdentifier) ? resultIdentifier : types.numericLiteral(0)
-		);
+		originalAwaitPath.replaceWith(toExpressionPlaceholder(resultIdentifier));
 		let declarations: VariableDeclarator[] = [];
 		const isYield = originalAwaitPath.isYieldExpression();
 		let directExpression: Expression = booleanLiteral(false, readConfigKey(state.opts, "minify"));
@@ -2562,11 +2573,11 @@ export default function ({
 					}
 					if (awaitPath === originalAwaitPath) {
 						if (resultIdentifier) {
-							parent.replaceWith(resultIdentifier);
+							parent.replaceWith(toExpressionPlaceholder(resultIdentifier));
 						} else {
 							resultIdentifier =
 								existingIdentifier || generateIdentifierForPath(originalAwaitPath.get("argument"));
-							parent.replaceWith(resultIdentifier);
+							parent.replaceWith(toExpressionPlaceholder(resultIdentifier));
 						}
 						awaitPath = parent;
 						continue;
@@ -2637,8 +2648,8 @@ export default function ({
 							resultIdentifier =
 								existingIdentifier || generateIdentifierForPath(originalAwaitPath.get("argument"));
 						}
-						alternate.replaceWith(resultIdentifier);
-						parent.replaceWith(resultIdentifier);
+						alternate.replaceWith(toExpressionPlaceholder(resultIdentifier));
+						parent.replaceWith(toExpressionPlaceholder(resultIdentifier));
 					} else {
 						if (!isYield) {
 							directExpression = logicalOrLoose(
@@ -2662,11 +2673,11 @@ export default function ({
 									existingIdentifier || generateIdentifierForPath(originalAwaitPath.get("argument"));
 							}
 							if (awaitPath === originalAwaitPath) {
-								parent.replaceWith(resultIdentifier);
+								parent.replaceWith(toExpressionPlaceholder(resultIdentifier));
 								awaitPath = parent;
 								continue;
 							}
-							other.replaceWith(resultIdentifier);
+							other.replaceWith(toExpressionPlaceholder(resultIdentifier));
 						}
 					}
 				}
@@ -3788,6 +3799,15 @@ export default function ({
 					processExpressions = false;
 				}
 			} else if (parent.isSwitchStatement()) {
+				if (parent.container === null) {
+					// An earlier await already turned this switch into a _switch call and removed
+					// it. The awaits left in its other cases still get visited, and rewriting the
+					// removed switch again would throw "Path was expected to have a container!"
+					// (a switch ending a function with 3+ cases that each await). The live
+					// _switch call already covers this await. Detached but still contained
+					// switches carry on as before: their discarded work shapes generated names.
+					return;
+				}
 				const label = parent.parentPath.isLabeledStatement() ? parent.parentPath.node.label.name : undefined;
 				const discriminant = parent.get("discriminant");
 				const testPaths = parent.get("cases").map((casePath) => casePath.get("test"));

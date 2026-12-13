@@ -1,0 +1,1 @@
+value=>_await(value,_value=>{const result=_value&&"second";return result;})

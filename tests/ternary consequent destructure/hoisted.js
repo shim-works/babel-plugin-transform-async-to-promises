@@ -1,0 +1,1 @@
+function _a({a}){return a;}return _async(function(test,left){return _await(test?left():{a:2},_a,!test);})

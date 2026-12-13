@@ -11,7 +11,17 @@ Babel plugin to transform `async` functions containing `await` expressions to th
 >
 > Supports Babel 6 and Babel 7, matching upstream. **Babel 8 is not supported.**
 >
-> ### Bugs fixed
+> ### Bugs fixed (unreleased)
+>
+> All five reproduce against upstream `0.8.18`. Each has a fixture under `tests/` and cases in `runtime-equivalence.test.js`, which runs each function natively and compiled, on Babel 6 and Babel 7, and expects the same result.
+>
+> - **`(await x) || fallback` in a declaration dropped the fallback.** `const s = (await g()) || {}` compiled as if it were `const s = await g()`, and the same for `??` and `&&`. No error, just the wrong value.
+> - **A ternary of awaits assigned to a destructuring pattern threw** `Property alternate of ConditionalExpression expected node to be of a type ["Expression"]`, for example `const { a } = c ? await f() : await g()`.
+> - **A `switch` ending a function, with three or more cases that `await`, threw** `Path was expected to have a container!`.
+> - **`_switch` threw when no case matched and there was no `default`**: `testValue.then is not a function`.
+> - **`_switch` ran past the last case** when that case fell through (a `default` with no `break`, or an empty last case), and threw `Cannot read properties of undefined`.
+>
+> ### Bugs fixed in 0.8.19
 >
 > Both reproduce against upstream `0.8.18` and are covered by the test suite.
 >

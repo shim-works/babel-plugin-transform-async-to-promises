@@ -1,0 +1,1 @@
+_async((test,left,right)=>_await(test?left():right(),({a})=>a))

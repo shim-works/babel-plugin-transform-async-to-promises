@@ -442,9 +442,12 @@ export function _switch(discriminant, cases) {
 		if (dispatchIndex !== -1) {
 			do {
 				var body = cases[dispatchIndex][1];
-				while (!body) {
-					dispatchIndex++;
+				while (!body && ++dispatchIndex < cases.length) {
 					body = cases[dispatchIndex][1];
+				}
+				if (!body) {
+					// Fell through past the last case: the switch is done.
+					break;
 				}
 				var result = body();
 				if (result && result.then) {
@@ -453,9 +456,12 @@ export function _switch(discriminant, cases) {
 				}
 				var fallthroughCheck = cases[dispatchIndex][2];
 				dispatchIndex++;
-			} while (fallthroughCheck && !fallthroughCheck());
+			} while (dispatchIndex < cases.length && fallthroughCheck && !fallthroughCheck());
 			return result;
 		}
+		// No case matched and there is no default, so nothing runs. Without this the
+		// code below would wait on the last test value as if it were a promise.
+		return;
 	}
 	const pact = new _Pact();
 	const reject = _settle.bind(null, pact, 2);
@@ -488,9 +494,12 @@ export function _switch(discriminant, cases) {
 		}
 		do {
 			var body = cases[dispatchIndex][1];
-			while (!body) {
-				dispatchIndex++;
+			while (!body && ++dispatchIndex < cases.length) {
 				body = cases[dispatchIndex][1];
+			}
+			if (!body) {
+				// Fell through past the last case: the switch is done.
+				break;
 			}
 			var result = body();
 			if (result && result.then) {
@@ -499,7 +508,7 @@ export function _switch(discriminant, cases) {
 			}
 			var fallthroughCheck = cases[dispatchIndex][2];
 			dispatchIndex++;
-		} while (fallthroughCheck && !fallthroughCheck());
+		} while (dispatchIndex < cases.length && fallthroughCheck && !fallthroughCheck());
 		_settle(pact, 1, result);
 	}
 	function _resumeAfterBody(result) {
@@ -509,10 +518,13 @@ export function _switch(discriminant, cases) {
 				break;
 			}
 			dispatchIndex++;
-			var body = cases[dispatchIndex][1];
-			while (!body) {
-				dispatchIndex++;
+			var body = dispatchIndex < cases.length && cases[dispatchIndex][1];
+			while (!body && ++dispatchIndex < cases.length) {
 				body = cases[dispatchIndex][1];
+			}
+			if (!body) {
+				// Fell through past the last case: the switch is done.
+				break;
 			}
 			result = body();
 			if (result && result.then) {

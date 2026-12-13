@@ -1,0 +1,1 @@
+function _temp(_value){const result=_value&&"second";return result;}return function(value){return _await(value,_temp);}

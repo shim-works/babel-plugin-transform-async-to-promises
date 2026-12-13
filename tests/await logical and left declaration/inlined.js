@@ -1,0 +1,1 @@
+function(value){return Promise.resolve(value).then(function(_value){const result=_value&&"second";return result;});}

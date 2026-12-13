@@ -1,0 +1,1 @@
+function _three(){return 3;}function _two(){return 2;}function _one(){return 1;}return _async(function(n,a,b,c){let _interrupt;function _temp(){_interrupt=1;}return _continueIgnored(_switch(n,[[_one,function(){return _call(a,_temp);}],[_two,function(){return _call(b,_temp);}],[_three,function(){return _call(c,_temp);}]]));})

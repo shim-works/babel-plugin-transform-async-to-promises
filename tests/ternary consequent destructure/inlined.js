@@ -1,0 +1,1 @@
+function(test,left){try{function _temp({a}){return a;}return Promise.resolve(test?Promise.resolve(left()).then(_temp):_temp({a:2}));}catch(e){return Promise.reject(e);}}

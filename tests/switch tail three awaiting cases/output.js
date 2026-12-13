@@ -1,0 +1,1 @@
+_async((n,a,b,c)=>{let _interrupt=false;return _continueIgnored(_switch(n,[[()=>1,()=>_call(a,()=>{_interrupt=true;})],[()=>2,()=>_call(b,()=>{_interrupt=true;})],[()=>3,()=>_call(c,()=>{_interrupt=true;})]]));})
