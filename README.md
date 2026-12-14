@@ -7,11 +7,11 @@ Babel plugin to transform `async` functions containing `await` expressions to th
 >
 > This is a fork of [rpetrich/babel-plugin-transform-async-to-promises](https://github.com/rpetrich/babel-plugin-transform-async-to-promises), whose last release was `0.8.18` in December 2021. All credit for the plugin belongs to Ryan Petrich; it remains MIT licensed under his copyright.
 >
-> Versions track upstream: `0.8.19` is upstream `0.8.18` plus the changes below.
+> Versions track upstream: `0.8.19` and later are upstream `0.8.18` plus the changes below.
 >
 > Supports Babel 6 and Babel 7, matching upstream. **Babel 8 is not supported.**
 >
-> ### Bugs fixed (unreleased)
+> ### Bugs fixed in 0.8.20
 >
 > All five reproduce against upstream `0.8.18`. Each has a fixture under `tests/` and cases in `runtime-equivalence.test.js`, which runs each function natively and compiled, on Babel 6 and Babel 7, and expects the same result.
 >
